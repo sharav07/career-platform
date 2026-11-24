@@ -1,6 +1,6 @@
 :root {
-  color: #1f2937;
-  background: #eef2f7;
+  color: #1c1917;
+  background: #fafaf9;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
   line-height: 1.65;
@@ -23,10 +23,9 @@ body {
 
 .profile-header {
   background: #ffffff;
-  border: 1px solid #dce3ec;
-  border-radius: 1rem;
-  box-shadow: 0 1rem 2.5rem rgba(36, 52, 71, 0.08);
-  padding: clamp(2rem, 6vw, 4.5rem);
+  border: 1px solid #e7e5e4;
+  border-radius: 0.5rem;
+    padding: clamp(2rem, 6vw, 4.5rem);
 }
 
 .eyebrow,
@@ -116,10 +115,9 @@ a:focus-visible {
 
 .resume-sections {
   background: #ffffff;
-  border: 1px solid #dce3ec;
-  border-radius: 1rem;
-  box-shadow: 0 1rem 2.5rem rgba(36, 52, 71, 0.06);
-  margin-top: 1.5rem;
+  border: 1px solid #e7e5e4;
+  border-radius: 0.5rem;
+    margin-top: 1.5rem;
   padding: 0 clamp(1.25rem, 5vw, 3.5rem);
 }
 
@@ -291,8 +289,8 @@ a:focus-visible {
 
 .privacy-page {
   background: #ffffff;
-  border: 1px solid #dce3ec;
-  border-radius: 1rem;
+  border: 1px solid #e7e5e4;
+  border-radius: 0.5rem;
   padding: clamp(1.5rem, 5vw, 3.5rem);
 }
 
@@ -348,4 +346,45 @@ a:focus-visible {
   margin: 0.5rem 0 0;
   font-size: 0.8rem;
   color: #5b6472;
+}
+
+.download-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.download-label {
+  color: #57534e;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.download-button {
+  background: #1c1917;
+  border: 1px solid #1c1917;
+  border-radius: 0.4rem;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 650;
+  padding: 0.5rem 1rem;
+  text-decoration: none;
+}
+
+.download-button:hover {
+  background: #44403c;
+}
+
+.demo-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.demo-list li + li {
+  margin-top: 0.6rem;
 }

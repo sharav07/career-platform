@@ -16,6 +16,14 @@
     <a href="{{ link.url }}">{{ link.label }}</a>
     {% endfor %}
   </nav>
+  {% if resumes %}
+  <div class="download-row" aria-label="Resume downloads">
+    <span class="download-label">Download resume</span>
+    {% for item in resumes %}
+    <a class="download-button" href="{{ item.url }}" download="{{ item.filename }}">{{ item.label }} (PDF)</a>
+    {% endfor %}
+  </div>
+  {% endif %}
 </header>
 
 {% if content.degraded %}
@@ -68,6 +76,18 @@
     </article>
     {% endfor %}
   </section>
+
+  {% if demos %}
+  <section class="resume-section" aria-labelledby="demos-heading">
+    <h2 id="demos-heading">Project demos</h2>
+    <p class="metadata">Each demo is a single HTML file. Download it and open it in your browser.</p>
+    <ul class="demo-list">
+      {% for item in demos %}
+      <li><a href="{{ item.url }}" download="{{ item.filename }}">{{ item.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 
   <section class="resume-section" aria-labelledby="education-heading">
     <h2 id="education-heading">Education</h2>
