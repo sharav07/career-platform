@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hisaab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: sticky full-width app bar (logo, name, underline tabs), then a centred 1040px column of hairline-bordered cards. Numbers lead, labels recede. */
+:root{
+  --bg:#F5F6F8; --panel:#FFFFFF; --ink:#0F1A24; --muted:#505D6B; --line:#E1E6EB;
+  --accent:#0B6E5B; --accent-soft:#E3F2EE; --warm:#9A4408; --warm-soft:#FCEBDC;
+  --c1:#0B6E5B; --c2:#E58A2B; --c3:#1F3A5F; --c4:#7CC4B3; --c5:#E9C46A; --c6:#8DA0B8;
+  --bar-bg:#EAEEF2; --appbar:rgba(255,255,255,.92);
+  --shadow:0 1px 2px rgba(15,26,36,.06),0 1px 1px rgba(15,26,36,.03);
+  --font-display:"Geist","Helvetica Neue",Arial,system-ui,sans-serif;
+  --font-body:"Geist","Helvetica Neue",Arial,system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D141A; --panel:#151F28; --ink:#E8EEF2; --muted:#A4B3BF; --line:#26333E;
+    --accent:#4FC3A6; --accent-soft:#12302A; --warm:#F0A15E; --warm-soft:#3A2412;
+    --c1:#4FC3A6; --c2:#F0A15E; --c3:#7FA2D6; --c4:#2E8F7B; --c5:#E9C46A; --c6:#8DA0B8;
+    --bar-bg:#223039; --appbar:rgba(21,31,40,.92); --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D141A; --panel:#151F28; --ink:#E8EEF2; --muted:#A4B3BF; --line:#26333E;
+  --accent:#4FC3A6; --accent-soft:#12302A; --warm:#F0A15E; --warm-soft:#3A2412;
+  --c1:#4FC3A6; --c2:#F0A15E; --c3:#7FA2D6; --c4:#2E8F7B; --c5:#E9C46A; --c6:#8DA0B8;
+  --bar-bg:#223039; --appbar:rgba(21,31,40,.92); --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15.5px;line-height:1.5;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.appbar{position:sticky;top:0;z-index:10;background:var(--appbar);-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.appbar-in{max-width:1040px;margin:0 auto;padding:0 16px}
+.brandrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 4px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;letter-spacing:-0.04em}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.tag{font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{font:inherit;font-weight:550;font-size:14.5px;min-height:44px;padding:0 14px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;line-height:1.25;font-weight:650;letter-spacing:-0.015em}
+h2{font-size:19px}
+h3{font-size:16px}
+p{margin:0}
+.notice{background:var(--warm-soft);color:var(--warm);border-radius:8px;padding:8px 12px;font-size:13px;font-weight:550}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--shadow)}
+.profile{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between}
+.profile dl{display:flex;flex-wrap:wrap;gap:8px 32px;margin:0}
+.profile dt{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:550}
+.profile dd{margin:2px 0 0;font-weight:600}
+.avatar{width:40px;height:40px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;letter-spacing:-0.02em}
+.who{display:flex;gap:12px;align-items:center}
+button:focus-visible,a:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap;padding:4px;background:var(--bar-bg);border-radius:10px}
+.seg button{font:inherit;font-weight:550;font-size:14px;min-height:44px;padding:0 14px;border-radius:8px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(15,26,36,.14)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px}
+.panel{display:flex;flex-direction:column;gap:16px}
+.panel[hidden]{display:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.tile .label{font-size:13px;color:var(--muted);font-weight:500}
+.big{font-family:var(--font-display);font-weight:600;font-size:clamp(28px,5vw,40px);letter-spacing:-0.035em;line-height:1.1;margin:6px 0 4px;font-feature-settings:"tnum" 1}
+.sub{font-size:13.5px;color:var(--muted)}
+.stack{display:flex;height:28px;border-radius:8px;overflow:hidden;gap:2px;margin:14px 0 8px}
+.stack div{min-width:3px}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) auto;gap:6px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .name{display:flex;align-items:center;gap:10px;min-width:0}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.amt{font-weight:650;text-align:right;white-space:nowrap}
+.bar{height:8px;border-radius:4px;background:var(--bar-bg);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--c1)}
+.bar.you i{background:var(--c2)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ver,.pill.done{background:var(--accent-soft);color:var(--accent)}
+.pill.est,.pill.wip{background:var(--warm-soft);color:var(--warm)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);font-size:14.5px}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;border-top:0}
+td.num,th.num{text-align:right}
+tr.me td{background:var(--accent-soft);font-weight:600}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.lvl{border-top:3px solid var(--accent)}
+.lvl.c-centre{border-top-color:var(--c3)}
+.lvl.c-state{border-top-color:var(--c2)}
+.lvl.c-city{border-top-color:var(--c1)}
+.lvl dl{margin:14px 0 0;display:grid;gap:12px}
+.lvl dt{font-size:13px;color:var(--muted)}
+.lvl dd{margin:2px 0 0;font-weight:650;font-size:18px;letter-spacing:-0.015em}
+.proj{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:8px 20px;padding:14px 0;border-top:1px solid var(--line);align-items:center}
+.proj:first-of-type{border-top:0}
+.proj .t{font-weight:600}
+.proj .m{font-size:13px;color:var(--muted)}
+.notes{font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+.notes b{color:var(--ink)}
+@media (max-width:640px){
+  .tag{display:none}
+  .row{grid-template-columns:minmax(0,1fr) auto}
+  .row .bar{grid-column:1 / -1;order:3}
+  .proj{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion: no-preference){.bar i,.stack div{transition:width .3s ease}.tabs button,.seg button{transition:color .15s ease}}
+</style>
+</head>
+<body>
+<div class="appbar">
+  <div class="appbar-in">
+    <div class="brandrow">
+      <div class="brand"><span class="logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="2" rx="1" fill="#fff"/><rect x="2" y="7" width="9" height="2" rx="1" fill="#fff"/><rect x="2" y="11" width="6" height="2" rx="1" fill="#fff"/></svg></span>Hisaab</div>
+      <div class="tag">See what you pay, and where it goes.</div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Dashboard sections" id="tabs"></div>
+  </div>
+</div>
+<div class="wrap">
+  <div class="notice" role="note">Demo with a mock citizen. All figures are illustrative and rounded, not official data.</div>
+
+  <section class="card profile" aria-label="Mock citizen">
+    <div class="who">
+      <div class="avatar" aria-hidden="true">RS</div>
+      <div><div style="font-weight:700">Riya Shah</div><div class="sub">Salaried, Andheri West, Mumbai</div></div>
+    </div>
+    <dl>
+      <div><dt>Financial year</dt><dd>2025-26</dd></div>
+      <div><dt>Gross income</dt><dd id="p-income"></dd></div>
+      <div><dt>Tax regime</dt><dd>New regime</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel" id="panel-my-tax" role="tabpanel" aria-labelledby="tab-my-tax"></section>
+  <section class="panel" id="panel-my-bracket" role="tabpanel" aria-labelledby="tab-my-bracket" hidden></section>
+  <section class="panel" id="panel-country-total" role="tabpanel" aria-labelledby="tab-country-total" hidden></section>
+  <section class="panel" id="panel-who-collects" role="tabpanel" aria-labelledby="tab-who-collects" hidden></section>
+  <section class="panel" id="panel-where-it-goes" role="tabpanel" aria-labelledby="tab-where-it-goes" hidden></section>
+
+  <section class="card notes" aria-label="How to read this">
+    <h3>How to read this</h3>
+    <p><b>Tax money is pooled.</b> Governments do not tie your rupees to a project. "Your share" means your payment as a fraction of that government's total revenue, applied to each budget head or project.</p>
+    <p><b>Verified</b> figures would come from your Form 26AS, AIS and civic bills. <b>Estimated</b> figures, mainly GST, are modelled from your spending and are not on any official record.</p>
+    <p><b>Planned data sources:</b> Income Tax e-filing (AIS), CBDT statistics, Union Budget, Maharashtra Budget, BMC Budget and project dashboards.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  var inr = function(n){ return '₹' + Math.round(n).toLocaleString('en-IN'); };
+  var big = function(n){
+    if (n >= 1e12) return '₹' + (n/1e12).toFixed(1) + ' lakh crore';
+    if (n >= 1e7) return '₹' + Math.round(n/1e7).toLocaleString('en-IN') + ' crore';
+    return inr(n);
+  };
+  var pct = function(x, d){ return (x*100).toFixed(d == null ? 1 : d) + '%'; };
+  var cr = 1e7;
+
+  /* ---- Mock citizen and illustrative data ---- */
+  var INCOME = 1800000, STD = 75000, SPEND = 960000;
+  var taxes = [
+    {k:'Income tax and cess', verified:true,  note:'Form 26AS and AIS', split:{C:150800,S:0,M:0}, col:'--c3'},
+    {k:'GST on spending',     verified:false, note:'Modelled from about ₹9.6 lakh of yearly spending', split:{C:41000,S:41000,M:0}, col:'--c2'},
+    {k:'Fuel excise and VAT', verified:false, note:'Modelled from vehicle use', split:{C:7000,S:9000,M:0}, col:'--c5'},
+    {k:'Property tax',        verified:true,  note:'BMC bill', split:{C:0,S:0,M:28000}, col:'--c1'},
+    {k:'Professional tax',    verified:true,  note:'Maharashtra, deducted by employer', split:{C:0,S:2500,M:0}, col:'--c4'},
+    {k:'Electricity duty and other state levies', verified:false, note:'Modelled from bills', split:{C:0,S:4200,M:0}, col:'--c6'}
+  ];
+  taxes.forEach(function(t){ t.amt = t.split.C + t.split.S + t.split.M; });
+  var total = taxes.reduce(function(a,t){ return a + t.amt; }, 0);
+  var byLevel = {C:0,S:0,M:0};
+  taxes.forEach(function(t){ byLevel.C += t.split.C; byLevel.S += t.split.S; byLevel.M += t.split.M; });
+  var verifiedTotal = taxes.filter(function(t){return t.verified;}).reduce(function(a,t){return a+t.amt;},0);
+
+  var slabs = [
+    {from:0,  to:4,   rate:0,  filers:3.90},
+    {from:4,  to:8,   rate:5,  filers:1.90},
+    {from:8,  to:12,  rate:10, filers:0.80},
+    {from:12, to:16,  rate:15, filers:0.38},
+    {from:16, to:20,  rate:20, filers:0.17},
+    {from:20, to:24,  rate:25, filers:0.09},
+    {from:24, to:null,rate:30, filers:0.17}
+  ];
+  var taxable = INCOME - STD;
+  var slabLabel = function(s){ return s.to == null ? 'Above ₹' + s.from + ' lakh' : (s.from === 0 ? 'Up to ₹' + s.to + ' lakh' : '₹' + s.from + ' to ' + s.to + ' lakh'); };
+  var mySlab = 0;
+  slabs.forEach(function(s,i){ if (taxable > s.from*1e5) mySlab = i; });
+  var filerTotal = slabs.reduce(function(a,s){return a+s.filers;},0);
+  var atOrAbove = slabs.slice(mySlab).reduce(function(a,s){return a+s.filers;},0);
+
+  var LEVELS = {
+    C:{name:'Centre', cls:'c-centre', label:'Government of India', rev:28e12, revNote:'Net tax revenue, about ₹28 lakh crore'},
+    S:{name:'State', cls:'c-state', label:'Government of Maharashtra', rev:3.8e12, revNote:'Own tax revenue, about ₹3.8 lakh crore'},
+    M:{name:'City', cls:'c-city', label:'Brihanmumbai Municipal Corporation', rev:7.5e11, revNote:'Yearly budget, about ₹75,000 crore'}
+  };
+  var heads = {
+    C:[['Transfers to states',22],['Interest on past borrowing',19],['Defence',8],['Centrally sponsored schemes',9],['Subsidies (food, fertiliser, fuel)',6],['Pensions',4],['Roads and highways',4],['Railways',3],['Education',3],['Health',2],['Everything else',20]],
+    S:[['Salaries and pensions',30],['Education',14],['Interest on past borrowing',11],['Social welfare schemes',10],['Roads and bridges',8],['Irrigation and water',6],['Health',5],['Agriculture',5],['Urban development',5],['Everything else',6]],
+    M:[['Roads and flyovers',22],['Water supply and sewerage',20],['Schools',14],['Hospitals and health',12],['Solid waste and cleaning',12],['Storm water drains',8],['Staff and pensions',8],['Everything else',4]]
+  };
+  var projects = {
+    C:[
+      {n:'Mumbai–Ahmedabad High Speed Rail', cost:108000, st:'In progress', p:55},
+      {n:'Mumbai Urban Transport Project 3 (suburban rail)', cost:11000, st:'In progress', p:70},
+      {n:'Vadhavan Port, Palghar', cost:76000, st:'Early works', p:10}
+    ],
+    S:[
+      {n:'Mumbai Metro Line 3 (Aqua Line)', cost:37000, st:'Completed', p:100},
+      {n:'Mumbai Trans Harbour Link (Atal Setu)', cost:17840, st:'Completed', p:100},
+      {n:'Mumbai–Nagpur Samruddhi Mahamarg', cost:55000, st:'Completed', p:100}
+    ],
+    M:[
+      {n:'Mumbai Coastal Road', cost:14000, st:'Mostly complete', p:92},
+      {n:'Concrete roads programme', cost:6000, st:'In progress', p:60},
+      {n:'Sewage treatment upgrade', cost:20000, st:'In progress', p:40}
+    ]
+  };
+
+  /* ---- Helpers ---- */
+  var h = function(s){ var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+  var cssVar = function(v){ return 'var(' + v + ')'; };
+
+  document.getElementById('p-income').textContent = inr(INCOME);
+
+  /* ---- Tab 1: My tax ---- */
+  function renderMyTax(){
+    var freedom = new Date(2025, 3, 1 + Math.round(total/INCOME*365));
+    var freedomTxt = freedom.toLocaleDateString('en-IN', {day:'numeric', month:'long'});
+    var segs = taxes.map(function(t){
+      return '<div style="width:' + (t.amt/total*100) + '%;background:' + cssVar(t.col) + '"></div>';
+    }).join('');
+    var aria = taxes.map(function(t){ return t.k + ' ' + inr(t.amt); }).join(', ');
+    var rows = taxes.map(function(t){
+      return '<div class="row">' +
+        '<div class="name"><span class="sw" style="background:' + cssVar(t.col) + '"></span><div><div style="font-weight:600">' + h(t.k) + '</div><div class="sub">' + h(t.note) + '</div></div></div>' +
+        '<div><span class="pill ' + (t.verified ? 'ver' : 'est') + '">' + (t.verified ? 'Verified' : 'Estimated') + '</span> <span class="sub">' + pct(t.amt/total) + ' of your tax</span></div>' +
+        '<div class="amt">' + inr(t.amt) + '</div></div>';
+    }).join('');
+    document.getElementById('panel-my-tax').innerHTML =
+      '<div class="tiles">' +
+        '<div class="card tile"><div class="label">Total tax you paid</div><div class="big">' + inr(total) + '</div><div class="sub">Across all taxes, FY 2025-26</div></div>' +
+        '<div class="card tile"><div class="label">Share of your income</div><div class="big">' + pct(total/INCOME) + '</div><div class="sub">of ' + inr(INCOME) + ' gross income</div></div>' +
+        '<div class="card tile"><div class="label">Tax freedom date</div><div class="big">' + h(freedomTxt) + '</div><div class="sub">You work until then to cover your taxes</div></div>' +
+      '</div>' +
+      '<div class="card"><h2>Where your tax comes from</h2>' +
+        '<div class="stack" role="img" aria-label="' + h(aria) + '">' + segs + '</div>' +
+        '<div class="sub">' + pct(verifiedTotal/total,0) + ' of this total is verified from records. The rest is estimated.</div>' +
+        '<div class="rows" style="margin-top:8px">' + rows + '</div></div>';
+  }
+
+  /* ---- Tab 2: My bracket ---- */
+  function renderBracket(){
+    var remaining = taxable, running = 0;
+    var calc = slabs.map(function(s,i){
+      var width = s.to == null ? Infinity : (s.to - s.from)*1e5;
+      var inSlab = Math.max(0, Math.min(remaining, width));
+      remaining -= inSlab;
+      var tax = inSlab * s.rate / 100;
+      running += tax;
+      return '<tr' + (i === mySlab ? ' class="me"' : '') + '><td>' + h(slabLabel(s)) + '</td><td class="num">' + s.rate + '%</td><td class="num">' + (inSlab ? inr(inSlab) : '–') + '</td><td class="num">' + (inSlab ? inr(tax) : '–') + '</td></tr>';
+    }).join('');
+    var cess = running * 0.04;
+    var maxF = Math.max.apply(null, slabs.map(function(s){return s.filers;}));
+    var bars = slabs.map(function(s,i){
+      return '<div class="row">' +
+        '<div class="name"><div><div style="font-weight:600">' + h(slabLabel(s)) + '</div><div class="sub">' + s.rate + '% rate' + (i === mySlab ? ' · you are here' : '') + '</div></div></div>' +
+        '<div class="bar' + (i === mySlab ? ' you' : '') + '" aria-hidden="true"><i style="width:' + (s.filers/maxF*100) + '%"></i></div>' +
+        '<div class="amt">' + s.filers.toFixed(2) + ' crore</div></div>';
+    }).join('');
+    document.getElementById('panel-my-bracket').innerHTML =
+      '<div class="tiles">' +
+        '<div class="card tile"><div class="label">Your slab</div><div class="big">' + slabs[mySlab].rate + '%</div><div class="sub">' + h(slabLabel(slabs[mySlab])) + ', on taxable income of ' + inr(taxable) + '</div></div>' +
+        '<div class="card tile"><div class="label">Filers in your slab or higher</div><div class="big">' + pct(atOrAbove/filerTotal) + '</div><div class="sub">About ' + atOrAbove.toFixed(2) + ' crore of ' + filerTotal.toFixed(2) + ' crore filers</div></div>' +
+        '<div class="card tile"><div class="label">Your effective income tax rate</div><div class="big">' + pct((running+cess)/INCOME) + '</div><div class="sub">' + inr(running+cess) + ' on ' + inr(INCOME) + ' gross</div></div>' +
+      '</div>' +
+      '<div class="card"><h2>How your income tax adds up</h2><p class="sub">New regime, after the ' + inr(STD) + ' standard deduction.</p>' +
+        '<div class="scroll"><table><thead><tr><th>Slab</th><th class="num">Rate</th><th class="num">Your income in slab</th><th class="num">Tax</th></tr></thead><tbody>' + calc +
+        '<tr><td>Health and education cess</td><td class="num">4%</td><td class="num">–</td><td class="num">' + inr(cess) + '</td></tr>' +
+        '<tr><td><b>Total income tax</b></td><td></td><td></td><td class="num"><b>' + inr(running+cess) + '</b></td></tr></tbody></table></div></div>' +
+      '<div class="card"><h2>How many filers sit in each slab</h2><p class="sub">Illustrative counts of income tax return filers, by taxable income.</p><div class="rows" style="margin-top:8px">' + bars + '</div></div>';
+  }
+
+  /* ---- Country total ---- */
+  var POP = 145e7;
+  var national = [
+    {k:'Personal income tax',          lvl:'C', amt:12e12},
+    {k:'Corporate tax',                lvl:'C', amt:10e12},
+    {k:'GST, Centre share',            lvl:'C', amt:4e12},
+    {k:'Customs and excise',           lvl:'C', amt:2e12},
+    {k:'GST, state share',             lvl:'S', amt:6e12},
+    {k:'State VAT and excise',         lvl:'S', amt:7e12},
+    {k:'Stamp duty and registration',  lvl:'S', amt:4e12},
+    {k:'Other state taxes',            lvl:'S', amt:7e12},
+    {k:'Property and other city taxes',lvl:'M', amt:2e12}
+  ];
+  var lvlCol = {C:'--c3', S:'--c2', M:'--c1'};
+  var lvlName = {C:'Centre (all of India)', S:'All state governments', M:'All cities and local bodies'};
+  function renderCountry(){
+    var grand = national.reduce(function(a,x){return a + x.amt;}, 0);
+    var perLvl = {C:0,S:0,M:0};
+    national.forEach(function(x){ perLvl[x.lvl] += x.amt; });
+    var segs = ['C','S','M'].map(function(k){ return '<div style="width:' + (perLvl[k]/grand*100) + '%;background:' + cssVar(lvlCol[k]) + '"></div>'; }).join('');
+    var aria = ['C','S','M'].map(function(k){ return lvlName[k] + ' ' + big(perLvl[k]); }).join(', ');
+    var maxA = Math.max.apply(null, national.map(function(x){return x.amt;}));
+    var groups = ['C','S','M'].map(function(k){
+      var items = national.filter(function(x){return x.lvl === k;}).map(function(x){
+        return '<div class="row"><div class="name"><span class="sw" style="background:' + cssVar(lvlCol[k]) + '"></span><b style="font-weight:600">' + h(x.k) + '</b></div>' +
+          '<div class="bar" aria-hidden="true"><i style="width:' + (x.amt/maxA*100) + '%;background:' + cssVar(lvlCol[k]) + '"></i></div>' +
+          '<div class="amt">' + big(x.amt) + ' <span class="sub">' + pct(x.amt/grand) + '</span></div></div>';
+      }).join('');
+      return '<div class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3>' + h(lvlName[k]) + '</h3><b>' + big(perLvl[k]) + ' · ' + pct(perLvl[k]/grand,0) + '</b></div><div class="rows" style="margin-top:8px">' + items + '</div></div>';
+    }).join('');
+    document.getElementById('panel-country-total').innerHTML =
+      '<div class="tiles">' +
+        '<div class="card tile"><div class="label">Total collected from everyone</div><div class="big">' + big(grand) + '</div><div class="sub">All governments combined, one year</div></div>' +
+        '<div class="card tile"><div class="label">Average per person</div><div class="big">' + inr(grand/POP) + '</div><div class="sub">Spread over about 145 crore people</div></div>' +
+        '<div class="card tile"><div class="label">Your weight in the total</div><div class="big">₹1 in ' + big(grand/total).replace('₹','₹') + '</div><div class="sub">Your ' + inr(total) + ' against the national figure</div></div>' +
+      '</div>' +
+      '<div class="card"><h2>Who receives it</h2>' +
+        '<div class="stack" role="img" aria-label="' + h(aria) + '">' + segs + '</div>' +
+        '<div class="legend">' + ['C','S','M'].map(function(k){ return '<span class="sub"><span class="sw" style="display:inline-block;background:' + cssVar(lvlCol[k]) + ';margin-right:6px"></span>' + h(lvlName[k]) + '</span>'; }).join('') + '</div>' +
+      '</div>' + groups +
+      '<div class="card notes"><p>Totals include tax paid by companies as well as individuals. Figures are rounded and illustrative. A real build would pull them from the Union Budget, state budgets, RBI state finance reports and city budgets.</p></div>';
+  }
+
+  /* ---- Tab 3: Who collects ---- */
+  function renderCollects(){
+    var cards = ['C','S','M'].map(function(k){
+      var L = LEVELS[k], mine = byLevel[k];
+      return '<div class="card lvl ' + L.cls + '"><h3>' + h(L.name) + '</h3><div class="sub">' + h(L.label) + '</div>' +
+        '<dl><div><dt>' + h(L.revNote) + '</dt><dd>' + big(L.rev) + '</dd></div>' +
+        '<div><dt>What you paid them</dt><dd>' + inr(mine) + '</dd></div>' +
+        '<div><dt>Your weight in their revenue</dt><dd>₹1 in every ' + big(L.rev/mine) + '</dd></div></dl></div>';
+    }).join('');
+    var rows = ['C','S','M'].map(function(k){
+      var parts = taxes.filter(function(t){return t.split[k] > 0;}).map(function(t){ return h(t.k) + ' ' + inr(t.split[k]); }).join(', ');
+      return '<div class="row"><div class="name"><span class="sw" style="background:' + cssVar(k==='C'?'--c3':k==='S'?'--c2':'--c1') + '"></span><b>' + h(LEVELS[k].name) + '</b></div><div class="sub">' + parts + '</div><div class="amt">' + inr(byLevel[k]) + '</div></div>';
+    }).join('');
+    document.getElementById('panel-who-collects').innerHTML =
+      '<div class="cols3">' + cards + '</div>' +
+      '<div class="card"><h2>What each government gets from you</h2><p class="sub">GST is split between the Centre and the state.</p><div class="rows" style="margin-top:8px">' + rows + '</div>' +
+      '<p class="sub" style="margin-top:12px">The Centre shares part of its income tax and GST pool back with states, so money you pay the Centre can also be spent in Maharashtra.</p></div>';
+  }
+
+  /* ---- Tab 4: Where it goes ---- */
+  var curLevel = 'C';
+  function renderGoes(){
+    var L = LEVELS[curLevel], mine = byLevel[curLevel];
+    var seg = ['C','S','M'].map(function(k){
+      return '<button type="button" data-lvl="' + k + '" aria-pressed="' + (k === curLevel) + '">' + h(LEVELS[k].name) + ' · ' + inr(byLevel[k]) + '</button>';
+    }).join('');
+    var hs = heads[curLevel];
+    var maxP = Math.max.apply(null, hs.map(function(x){return x[1];}));
+    var spent = 0;
+    var hrows = hs.map(function(x,i){
+      var amt = i === hs.length - 1 ? mine - spent : Math.round(mine * x[1] / 100);
+      spent += amt;
+      return '<div class="row"><div class="name"><b style="font-weight:600">' + h(x[0]) + '</b></div>' +
+        '<div class="bar" aria-hidden="true"><i style="width:' + (x[1]/maxP*100) + '%"></i></div>' +
+        '<div class="amt">' + inr(amt) + ' <span class="sub">' + x[1] + '%</span></div></div>';
+    }).join('');
+    var prows = projects[curLevel].map(function(p){
+      var cost = p.cost * cr;
+      var share = mine / L.rev * cost;
+      var done = p.p === 100;
+      return '<div class="proj"><div><div class="t">' + h(p.n) + '</div><div class="m">Approx. cost ' + big(cost) + '</div></div>' +
+        '<div><span class="pill ' + (done ? 'done' : 'wip') + '">' + h(p.st) + '</span><div class="bar" style="margin-top:8px" role="img" aria-label="' + p.p + ' percent spent"><i style="width:' + p.p + '%"></i></div><div class="m">' + p.p + '% spent</div></div>' +
+        '<div><div class="m">Your share, if funded from ' + h(L.name.toLowerCase()) + ' revenue</div><div style="font-weight:700;font-size:18px">' + inr(share) + '</div></div></div>';
+    }).join('');
+    var panel = document.getElementById('panel-where-it-goes');
+    panel.innerHTML =
+      '<div class="card"><h2>Pick a government</h2><p class="sub" style="margin-bottom:12px">See how your payment to each one maps to its spending.</p><div class="seg" role="group" aria-label="Government level">' + seg + '</div></div>' +
+      '<div class="card"><h2>Your ' + inr(mine) + ' to the ' + h(L.name) + ', by budget head</h2><p class="sub">Your payment multiplied by each head’s share of the budget.</p><div class="rows" style="margin-top:8px">' + hrows + '</div></div>' +
+      '<div class="card"><h2>Projects you help fund</h2><p class="sub">Large projects in and around Mumbai. Costs are rounded approximations.</p><div style="margin-top:8px">' + prods(prows) + '</div></div>';
+    panel.querySelectorAll('[data-lvl]').forEach(function(b){
+      b.addEventListener('click', function(){ curLevel = b.getAttribute('data-lvl'); renderGoes(); var nb = panel.querySelector('[data-lvl="' + curLevel + '"]'); if (nb) nb.focus(); });
+    });
+  }
+  function prods(x){ return x; }
+
+  /* ---- Tabs and routing ---- */
+  var TABS = [['my-tax','My tax'],['my-bracket','My bracket'],['country-total','Country total'],['who-collects','Who collects'],['where-it-goes','Where it goes']];
+  var tabsEl = document.getElementById('tabs');
+  TABS.forEach(function(t){
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'tab-' + t[0]; b.setAttribute('role','tab'); b.setAttribute('aria-controls','panel-' + t[0]);
+    b.textContent = t[1];
+    b.addEventListener('click', function(){ show(t[0]); try{ history.replaceState(null,'','#' + t[0]); }catch(e){ location.hash = t[0]; } });
+    tabsEl.appendChild(b);
+  });
+  function show(id){
+    if (!TABS.some(function(t){return t[0] === id;})) id = 'my-tax';
+    TABS.forEach(function(t){
+      var on = t[0] === id;
+      document.getElementById('tab-' + t[0]).setAttribute('aria-selected', on);
+      document.getElementById('panel-' + t[0]).hidden = !on;
+    });
+  }
+  window.addEventListener('hashchange', function(){ show(location.hash.slice(1)); });
+
+  renderMyTax(); renderBracket(); renderCountry(); renderCollects(); renderGoes();
+  show(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>

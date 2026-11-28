@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Briefly: news in reels</title>
+<style>
+  :root {
+    --bg: #07080c;
+    --ink: #f4f5f8;
+    --muted: #a3a8b8;
+    --line: rgba(255,255,255,.12);
+    --glass: rgba(15,17,24,.62);
+    --campus: #8b7bff;
+    --local: #2dd4bf;
+    --national: #fbbf5a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+
+  .app { position: relative; width: 100%; max-width: 440px; height: 100dvh; margin: 0 auto;
+    overflow: hidden; background: #000; }
+  @media (min-width: 520px) {
+    body { display: grid; place-items: center; }
+    .app { height: min(920px, 100dvh - 24px); border-radius: 28px; border: 1px solid var(--line);
+      box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  }
+
+  /* top bar */
+  .top { position: absolute; z-index: 20; top: 0; left: 0; right: 0; padding: 12px 14px 10px;
+    background: linear-gradient(to bottom, rgba(0,0,0,.72), rgba(0,0,0,0)); }
+  .brandrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .brand { font-weight: 800; letter-spacing: -.02em; font-size: 19px; }
+  .brand span { color: var(--national); }
+  .sample { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    border: 1px solid var(--line); padding: 3px 8px; border-radius: 99px; }
+  .askbtn { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: #0b0d12;
+    font-weight: 700; font-size: 13px; padding: 7px 12px; border-radius: 99px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line);
+    background: var(--glass); backdrop-filter: blur(8px); color: var(--muted); }
+  .chip[aria-pressed="true"] { background: #fff; color: #0b0d12; border-color: #fff; font-weight: 600; }
+  .progress { position: absolute; z-index: 21; left: 0; top: 0; height: 3px; width: 0; background: #fff;
+    transition: width .25s ease; }
+
+  /* reels */
+  .reels { position: absolute; inset: 0; overflow-y: scroll; scroll-snap-type: y mandatory;
+    scrollbar-width: none; overscroll-behavior: contain; }
+  .reels::-webkit-scrollbar { display: none; }
+  .reel { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always;
+    padding: 164px 22px 26px; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px;
+    overflow: hidden; }
+  .reel::before { content: ""; position: absolute; inset: 0; z-index: 0; background: var(--grad); }
+  .reel::after { content: ""; position: absolute; inset: 0; z-index: 0;
+    background: radial-gradient(120% 60% at 100% 0%, rgba(255,255,255,.14), transparent 60%),
+                linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0) 55%); }
+  .reel > * { position: relative; z-index: 1; }
+  .reel[data-cat="Campus"]   { --accent: var(--campus);   --grad: linear-gradient(160deg,#2a1f66,#10122e 70%); }
+  .reel[data-cat="Local"]    { --accent: var(--local);    --grad: linear-gradient(160deg,#0c4a47,#08161a 70%); }
+  .reel[data-cat="National"] { --accent: var(--national); --grad: linear-gradient(160deg,#5a3a0c,#1b1209 70%); }
+  .big { position: absolute !important; z-index: 1; right: -14px; top: 148px; font-size: 190px; font-weight: 900;
+    color: rgba(255,255,255,.05); line-height: 1; letter-spacing: -.05em; user-select: none; }
+
+  .meta { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+  .pill { font-weight: 700; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase;
+    color: #0b0d12; background: var(--accent); padding: 4px 10px; border-radius: 99px; }
+  h2 { font-size: clamp(25px, 7vw, 31px); line-height: 1.12; letter-spacing: -.025em; font-weight: 800; }
+  ul.points { list-style: none; display: grid; gap: 12px; }
+  ul.points li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 16px; line-height: 1.38;
+    color: #e6e8ef; }
+  ul.points li i { font-style: normal; font-weight: 800; font-size: 13px; color: var(--accent); padding-top: 2px; }
+  .why { font-size: 13.5px; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 10px; line-height: 1.4; }
+  .srcs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .srcs small { color: var(--muted); font-size: 12px; margin-right: 2px; }
+  .src { font-size: 12px; padding: 4px 9px; border-radius: 99px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.06); }
+  .src b { font-weight: 600; }
+  .src em { font-style: normal; color: var(--muted); margin-left: 4px; }
+  .actions { display: flex; gap: 10px; align-items: center; }
+  .ask-story { flex: 1; text-align: center; font-weight: 700; padding: 13px 16px; border-radius: 14px;
+    background: rgba(255,255,255,.12); border: 1px solid var(--line); backdrop-filter: blur(8px); }
+  .ask-story:hover { background: rgba(255,255,255,.2); }
+  .next { width: 46px; height: 46px; border-radius: 14px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.06); font-size: 18px; }
+  .count { text-align: center; font-size: 11.5px; color: var(--muted); letter-spacing: .06em; }
+
+  .empty { height: 100%; display: grid; place-items: center; text-align: center; padding: 40px; color: var(--muted); }
+
+  /* Q&A sheet */
+  .scrim { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none;
+    transition: opacity .2s; }
+  .sheet { position: absolute; z-index: 41; left: 0; right: 0; bottom: 0; height: 78%; background: #11131a;
+    border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; transform: translateY(102%);
+    transition: transform .28s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; }
+  .app.open .scrim, .app.opensrc .scrim { opacity: 1; pointer-events: auto; }
+  .app.open #sheet, .app.opensrc #srcSheet { transform: none; }
+  #srcSheet { height: 72%; }
+  .controls { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; background: var(--glass); backdrop-filter: blur(8px); }
+  .seg button { padding: 5px 11px; font-size: 12.5px; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: #fff; color: #0b0d12; font-weight: 700; }
+  .est { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srcbtn { border: 1px solid var(--line); border-radius: 99px; padding: 5px 11px; background: var(--glass); color: var(--ink); backdrop-filter: blur(8px); }
+  .srcbtn span { color: var(--muted); margin-left: 4px; }
+  .reel[data-cat="End"] { --accent: #fff; --grad: linear-gradient(160deg,#1c2230,#07080c 70%); justify-content: center; align-items: center; text-align: center; }
+  .tick { width: 66px; height: 66px; border-radius: 50%; background: #34d399; color: #06281b; display: grid; place-items: center; font-size: 34px; font-weight: 800; }
+  .endtxt { color: var(--muted); line-height: 1.5; max-width: 300px; font-size: 15px; }
+  .endacts { display: grid; gap: 10px; width: 100%; max-width: 280px; margin-top: 6px; }
+  .btn { padding: 13px 18px; border-radius: 14px; background: #fff; color: #0b0d12; font-weight: 700; }
+  .btn.alt { background: rgba(255,255,255,.12); color: #fff; border: 1px solid var(--line); }
+  .fine { font-size: 12px; color: var(--muted); max-width: 280px; }
+  .grp { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 8px 2px 0; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: #1b1e29; }
+  .row .nm { flex: 1; font-size: 15px; } .row small { color: var(--muted); font-size: 12px; }
+  .switch { width: 44px; height: 26px; border-radius: 99px; background: #3a3f50; position: relative; flex: none; transition: background .15s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .switch[aria-checked="true"] { background: #34d399; }
+  .switch[aria-checked="true"]::after { transform: translateX(18px); }
+  .addfeed { padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: grid; gap: 8px; }
+  .addfeed .line { display: flex; gap: 8px; }
+  .addfeed input { flex: 1; background: #1b1e29; border: 1px solid var(--line); color: var(--muted); border-radius: 14px; padding: 11px 14px; font-size: 14px; opacity: .6; }
+  .addfeed button { background: #2a2e3c; color: var(--muted); border-radius: 14px; padding: 0 16px; }
+  .addfeed p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .sheet header { padding: 14px 16px 10px; display: flex; justify-content: space-between; align-items: start; gap: 10px;
+    border-bottom: 1px solid var(--line); }
+  .sheet h3 { font-size: 16px; }
+  .scope { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .scope button { color: var(--national); text-decoration: underline; margin-left: 6px; }
+  .close { font-size: 20px; color: var(--muted); padding: 0 4px; }
+  .log { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 92%; font-size: 15px; line-height: 1.45; padding: 10px 13px; border-radius: 16px; }
+  .msg.me { align-self: flex-end; background: #fff; color: #0b0d12; border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: #1b1e29; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.bot .direct { font-weight: 700; display: block; margin-bottom: 4px; }
+  .msg.bot .more { color: #cfd3df; }
+  .msg .from { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+  .msg .from button { padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+  .msg .from button:hover { color: #fff; border-color: #fff; }
+  .tag { margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .dots span { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--muted);
+    animation: b 1s infinite ease-in-out; }
+  .dots span:nth-child(2) { animation-delay: .15s; } .dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes b { 0%,80%,100% { opacity: .25; transform: none; } 40% { opacity: 1; transform: translateY(-3px); } }
+  .sugg { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 8px; scrollbar-width: none; }
+  .sugg::-webkit-scrollbar { display: none; }
+  .sugg button { flex: none; font-size: 12.5px; padding: 6px 11px; border-radius: 99px; border: 1px solid var(--line); color: #cfd3df; }
+  .sugg button:hover { border-color: #fff; color: #fff; }
+  form { display: flex; gap: 8px; padding: 8px 14px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  input[type=text] { flex: 1; background: #1b1e29; border: 1px solid var(--line); color: var(--ink); border-radius: 14px;
+    padding: 12px 14px; font-size: 15px; outline: none; }
+  input[type=text]:focus { border-color: #fff; }
+  form button { background: #fff; color: #0b0d12; font-weight: 700; padding: 0 16px; border-radius: 14px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="progress" id="progress"></div>
+  <div class="top">
+    <div class="brandrow">
+      <div class="brand">Brief<span>ly</span></div>
+      <span class="sample">Sample stories</span>
+      <button class="askbtn" id="askTop" aria-label="Ask a question">Ask ✦</button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter stories"></div>
+    <div class="controls">
+      <div class="seg" id="seg" role="group" aria-label="Stories per day"></div>
+      <span class="est" id="est"></span>
+      <button class="srcbtn" id="srcBtn" aria-label="Choose sources">Sources<span id="srcCount"></span></button>
+    </div>
+  </div>
+
+  <main class="reels" id="reels" tabindex="0" aria-label="News reels"></main>
+
+  <div class="scrim" id="scrim"></div>
+  <section class="sheet" id="sheet" aria-label="Ask about the news" aria-hidden="true">
+    <header>
+      <div>
+        <h3>Ask about the news</h3>
+        <div class="scope" id="scope"></div>
+      </div>
+      <button class="close" id="close" aria-label="Close">×</button>
+    </header>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="sugg" id="sugg"></div>
+    <form id="form" autocomplete="off">
+      <input type="text" id="q" placeholder="Ask a question, get a direct answer" aria-label="Your question">
+      <button type="submit">Send</button>
+    </form>
+  </section>
+
+  <section class="sheet" id="srcSheet" aria-label="Your sources" aria-hidden="true">
+    <header>
+      <div>
+        <h3>Your sources</h3>
+        <div class="scope">Turn outlets on or off. A story shows if at least one of its outlets is on.</div>
+      </div>
+      <button class="close" id="srcClose" aria-label="Close">×</button>
+    </header>
+    <div class="log" id="srcList"></div>
+    <div class="addfeed">
+      <div class="line"><input type="text" disabled placeholder="Paste a feed or campus paper URL" aria-label="Feed URL"><button disabled>Add</button></div>
+      <p>Adding your own feeds, like a campus paper, needs the live version. This file runs on sample stories.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ============================================================
+   SAMPLE DATA
+   All outlets and stories below are made up for this demo.
+   Swap STORIES for real feed items later (see plan).
+   ============================================================ */
+const STORIES = [
+  {
+    id: 1, cat: "Campus", time: "2h ago",
+    headline: "Library goes 24 hours for finals",
+    points: [
+      "Main library stays open around the clock Sunday through Thursday nights from Dec 1 to Dec 18.",
+      "Friday and Saturday hours stay shorter, closing at midnight.",
+      "Floors 3 and 4 remain silent zones, and extra group study rooms can be booked in the library app.",
+      "A late-night shuttle now runs until 3 a.m. between the library and campus housing."
+    ],
+    why: "Finals week study space has been the top student complaint in two straight surveys.",
+    sources: [["Harbor Gazette","campus"],["Westbrook Daily","campus"]],
+    tags: "library finals study hours shuttle 24 hour exams",
+    faq: [
+      { k: "start begin when 24 hours open", q: "When does 24-hour access start?", a: "It starts Dec 1 and runs through Dec 18." },
+      { k: "weekend friday saturday hours", q: "Is it open on weekends?", a: "Not all night. Friday and Saturday hours are shorter and the library closes at midnight." },
+      { k: "shuttle ride home late night", q: "Is there a late shuttle?", a: "Yes. A shuttle runs until 3 a.m. between the library and campus housing." }
+    ]
+  },
+  {
+    id: 2, cat: "National", time: "3h ago",
+    headline: "Central bank holds rates, hints at a spring cut",
+    points: [
+      "Officials left the benchmark rate unchanged for the third meeting in a row.",
+      "Inflation is running near 2.9%, down from a peak last year but still above target.",
+      "Policymakers signaled one cut is possible by spring if price growth keeps cooling.",
+      "Markets barely moved, which analysts read as a sign the decision was already expected."
+    ],
+    why: "Rates affect student loan costs, car loans, and how hard it is to find a first job.",
+    sources: [["National Wire","national"],["The Meridian","national"],["Metro Ledger","local"]],
+    tags: "interest rates central bank inflation loans economy fed cut",
+    faq: [
+      { k: "change changed held hold steady unchanged", q: "Did rates change?", a: "No. The benchmark rate was held steady for the third meeting in a row." },
+      { k: "cut when spring lower fall drop decrease down", q: "When could rates fall?", a: "Possibly by spring, but only if inflation keeps cooling. Officials signaled one cut, not a series." },
+      { k: "inflation percent number", q: "What is inflation now?", a: "About 2.9%, still above the central bank's target." },
+      { k: "student loans loan borrow", q: "Does this affect student loans?", a: "Not directly for existing federal loans, which have fixed rates. New private and variable-rate loans track the benchmark more closely." }
+    ]
+  },
+  {
+    id: 3, cat: "Campus", time: "5h ago",
+    headline: "Tuition to rise 3.2% next year, smallest hike in six years",
+    points: [
+      "The board votes Dec 5 on a proposal to raise tuition 3.2% for the fall term.",
+      "The financial aid pool would grow 8%, with most of the increase aimed at middle-income families.",
+      "Student leaders wanted a freeze and say they will speak at the board meeting.",
+      "Room and board rates are reviewed separately and are not part of this vote."
+    ],
+    why: "Past hikes ran 4% to 6%, so this would be the gentlest increase since before the pandemic.",
+    sources: [["Westbrook Daily","campus"],["Harbor Gazette","campus"],["Bayline Times","local"]],
+    tags: "tuition increase board vote financial aid cost fees housing",
+    faq: [
+      { k: "how much percent increase tuition rise", q: "How much will tuition rise?", a: "The proposal is 3.2% for the fall term." },
+      { k: "vote when board date decide", q: "When is the vote?", a: "The board votes on Dec 5." },
+      { k: "aid financial grants scholarship help", q: "What happens to financial aid?", a: "The aid pool would grow 8%, mostly targeted at middle-income families." },
+      { k: "housing room board dorm", q: "Does this cover housing?", a: "No. Room and board rates are reviewed separately." }
+    ]
+  },
+  {
+    id: 4, cat: "Local", time: "6h ago",
+    headline: "City caps rent hikes at 5% for older buildings",
+    points: [
+      "Council voted 7 to 2 to cap annual rent increases at 5% in buildings older than 15 years.",
+      "The cap takes effect Jan 1 and covers roughly 40% of rental units in the city.",
+      "Tenant groups call it a start but object to an exemption for owner-occupied duplexes.",
+      "Landlord associations warn it could slow maintenance spending and have hinted at a lawsuit."
+    ],
+    why: "Many off-campus student rentals are in older buildings, so this could change next year's renewals.",
+    sources: [["Metro Ledger","local"],["Bayline Times","local"],["Harbor Gazette","campus"]],
+    tags: "rent cap housing tenants landlords council apartments lease off campus",
+    faq: [
+      { k: "cap how much percent limit", q: "How big is the cap?", a: "5% per year on rent increases." },
+      { k: "start effective when take effect january", q: "When does it start?", a: "Jan 1." },
+      { k: "which buildings apply covered older new", q: "Which buildings are covered?", a: "Buildings older than 15 years, about 40% of rental units. Owner-occupied duplexes are exempt." },
+      { k: "lawsuit landlords sue challenge", q: "Will it be challenged?", a: "Landlord groups have hinted at a lawsuit, but none had been filed in the coverage so far." }
+    ]
+  },
+  {
+    id: 5, cat: "National", time: "8h ago",
+    headline: "Employers plan to hire 4% more new grads, led by data and health",
+    points: [
+      "A survey of 1,200 employers found entry-level hiring plans up 4% over last year.",
+      "Data analysis, healthcare, and logistics roles show the strongest demand.",
+      "Companies say internship experience is the top factor when comparing new grads.",
+      "Offers are arriving later than usual, so many students will not hear back until spring."
+    ],
+    why: "It is the first increase in entry-level hiring plans after two flat years.",
+    sources: [["The Meridian","national"],["National Wire","national"],["Westbrook Daily","campus"]],
+    tags: "jobs hiring graduates entry level internships careers employers survey data healthcare",
+    faq: [
+      { k: "hiring percent more increase", q: "How much is hiring up?", a: "Entry-level hiring plans are up 4% versus last year." },
+      { k: "fields industries roles strongest demand", q: "Which fields are strongest?", a: "Data analysis, healthcare, and logistics." },
+      { k: "internship experience matter factor", q: "Do internships matter?", a: "Yes. Employers named internship experience as the top factor when comparing new grads." },
+      { k: "offers timing when hear back", q: "When will offers arrive?", a: "Later than usual. Many students should expect to hear back in spring." }
+    ]
+  },
+  {
+    id: 6, cat: "Campus", time: "9h ago",
+    headline: "Student senate approves meal-swipe donation program",
+    points: [
+      "Senate passed the program 14 to 3, letting students donate unused meal swipes at the end of each week.",
+      "Donated swipes go to a campus food pantry fund that students can apply to anonymously.",
+      "Dining services must confirm the technical setup, with a launch targeted for spring semester.",
+      "Opponents worried about cost to the dining contract, but dining staff said unused swipes are already paid for."
+    ],
+    why: "Surveys show roughly one in four students skip meals because of cost.",
+    sources: [["Harbor Gazette","campus"],["Westbrook Daily","campus"]],
+    tags: "meal swipes dining food pantry student senate donation hunger",
+    faq: [
+      { k: "vote result pass passed", q: "Did it pass?", a: "Yes, 14 to 3." },
+      { k: "when launch start semester", q: "When will it launch?", a: "Targeted for spring semester, pending dining services confirming the technical setup." },
+      { k: "who gets apply receive pantry", q: "Who receives the swipes?", a: "They go into a campus food pantry fund. Students can apply anonymously." }
+    ]
+  },
+  {
+    id: 7, cat: "Local", time: "11h ago",
+    headline: "Transit fares frozen, student discount grows to 60%",
+    points: [
+      "Metro transit will hold fares flat through next year.",
+      "The student pass discount rises from 40% to 60% off, starting in January.",
+      "Students must register their school email to claim the discount.",
+      "Two late-night bus lines near campus are being added on a six-month trial."
+    ],
+    why: "A monthly pass drops to about $27 for students under the new discount.",
+    sources: [["Metro Ledger","local"],["Bayline Times","local"]],
+    tags: "transit bus fares metro student pass discount commute public transportation",
+    faq: [
+      { k: "discount student percent pass", q: "How big is the student discount?", a: "60% off, up from 40%, starting in January." },
+      { k: "register claim how sign up email", q: "How do I claim it?", a: "Register your school email with the transit agency." },
+      { k: "price monthly pass cost", q: "What will a monthly pass cost?", a: "About $27 for students under the new discount." },
+      { k: "late night bus lines new", q: "Are there new late-night buses?", a: "Yes. Two lines near campus on a six-month trial." }
+    ]
+  },
+  {
+    id: 8, cat: "National", time: "13h ago",
+    headline: "Education groups back AI disclosure rules over classroom bans",
+    points: [
+      "A coalition of national education groups released guidance that recommends disclosure over outright bans on AI tools.",
+      "Students would state when and how they used AI, with instructors setting limits per assignment.",
+      "The guidance warns that AI-detection software is unreliable and should not be the sole basis for misconduct cases.",
+      "Several universities say they will adopt the framework next semester."
+    ],
+    why: "Policies currently vary class by class, which leaves students unsure what counts as cheating.",
+    sources: [["The Meridian","national"],["Westbrook Daily","campus"],["National Wire","national"]],
+    tags: "AI artificial intelligence classroom cheating policy universities disclosure detection chatgpt",
+    faq: [
+      { k: "ban banned allowed prohibit", q: "Is AI banned?", a: "Not under this guidance. It recommends disclosure rules rather than blanket bans." },
+      { k: "detection detector software cheating accuse", q: "Can AI detectors prove cheating?", a: "The guidance says detectors are unreliable and should not be the only basis for a misconduct case." },
+      { k: "adopt when schools universities next semester", q: "Who is adopting it?", a: "Several universities said they will adopt it next semester. Your school's own policy still controls." }
+    ]
+  },
+  {
+    id: 9, cat: "Local", time: "15h ago",
+    headline: "Night lane closures on Bayline Bridge through January",
+    points: [
+      "Repairs will close two of four lanes from 9 p.m. to 5 a.m., Sunday through Thursday.",
+      "Work runs through the end of January, weather permitting.",
+      "Drivers are advised to use Route 9 or the Harbor Tunnel, which adds about 12 minutes.",
+      "Buses will keep running but expect delays after 10 p.m."
+    ],
+    why: "The bridge is the fastest link between campus and the downtown nightlife district.",
+    sources: [["Bayline Times","local"],["Metro Ledger","local"]],
+    tags: "bridge traffic closures construction detour commute drive roads",
+    faq: [
+      { k: "when hours time close night", q: "When are lanes closed?", a: "9 p.m. to 5 a.m., Sunday through Thursday." },
+      { k: "how long until end finish january", q: "How long will it last?", a: "Through the end of January, weather permitting." },
+      { k: "detour alternative route other way", q: "What is the detour?", a: "Route 9 or the Harbor Tunnel, which adds about 12 minutes." }
+    ]
+  },
+  {
+    id: 10, cat: "Campus", time: "18h ago",
+    headline: "Women's soccer reaches regional final, free fan shuttle on Saturday",
+    points: [
+      "The team beat the top seed 2 to 1 in overtime to reach the regional final.",
+      "The final is Saturday at 6 p.m. at the Eastside Stadium, a 25-minute drive away.",
+      "The athletics department is running free student shuttles starting at 4 p.m. from the main quad.",
+      "Students need only a valid ID, and seats are first come, first served."
+    ],
+    why: "It is the program's first regional final in 11 years.",
+    sources: [["Harbor Gazette","campus"]],
+    tags: "soccer athletics sports regional final game shuttle tickets students",
+    faq: [
+      { k: "when time kickoff game start", q: "When is the game?", a: "Saturday at 6 p.m." },
+      { k: "where location stadium", q: "Where is it?", a: "Eastside Stadium, about 25 minutes away." },
+      { k: "shuttle free ride tickets cost", q: "How do I get there?", a: "Free student shuttles leave the main quad starting at 4 p.m. Bring a valid ID." }
+    ]
+  },
+  {
+    id: 11, cat: "National", time: "21h ago",
+    headline: "Rooftop solar installs hit a record, driven by falling battery costs",
+    points: [
+      "Home solar installations set a quarterly record, up 18% from the same period last year.",
+      "Battery storage is now bundled with about half of new systems, up from a third.",
+      "Industry groups credit lower hardware prices, while some states are scaling back payments for excess power.",
+      "Analysts expect growth to slow if tax incentives shrink as scheduled."
+    ],
+    why: "Falling battery prices change the math for renters and buyers who want backup power.",
+    sources: [["National Wire","national"],["The Meridian","national"]],
+    tags: "solar energy rooftop batteries climate renewable installs power incentives",
+    faq: [
+      { k: "record percent growth increase installs", q: "How big was the increase?", a: "Installs rose 18% compared with the same quarter last year." },
+      { k: "battery storage included bundled", q: "Are batteries included?", a: "About half of new systems now include one, up from a third." },
+      { k: "slow future tax incentives", q: "Will growth continue?", a: "Analysts expect it to slow if tax incentives shrink on schedule." }
+    ]
+  },
+  {
+    id: 12, cat: "Campus", time: "1d ago",
+    headline: "Spring career fair adds 40 employers, moves to two days",
+    points: [
+      "The career fair will host 120 employers on Jan 28 and 29, up from 80.",
+      "Day one focuses on business, data, and engineering. Day two covers health, media, and public service.",
+      "Career services is offering free résumé reviews and professional headshots the week before.",
+      "Students can pre-register to book short one-on-one slots with recruiters."
+    ],
+    why: "Registered students were 3x more likely to land second-round interviews last year.",
+    sources: [["Westbrook Daily","campus"],["Harbor Gazette","campus"]],
+    tags: "career fair jobs internships employers resume recruiters interviews headshots",
+    faq: [
+      { k: "when dates date fair", q: "When is the career fair?", a: "Jan 28 and 29." },
+      { k: "how many employers companies", q: "How many employers will attend?", a: "120, up from 80." },
+      { k: "resume review headshot help prepare", q: "Is there help preparing?", a: "Yes. Career services offers free résumé reviews and headshots the week before." },
+      { k: "register sign up slots book", q: "Do I need to register?", a: "You can pre-register to book short one-on-one slots with recruiters. Registered students did better last year." }
+    ]
+  },
+  {
+    id: 13, cat: "Campus", time: "20h ago",
+    headline: "Counseling center adds same-day appointments",
+    points: [
+      "Students can now book same-day counseling slots through the campus health portal, instead of waiting for next-week openings.",
+      "Average wait for a first visit fell from 9 days to 2 during a three-month pilot.",
+      "Two more counselors start in January, paid for by the student wellness fee."
+    ],
+    why: "Wait times were a top complaint in last spring's student survey.",
+    sources: [["Westbrook Daily","campus"],["Harbor Gazette","campus"]],
+    tags: "counseling wellness appointments same day campus health portal wait",
+    faq: [
+      { k: "book appointment schedule portal sign", q: "How do I book?", a: "Through the campus health portal, which now shows same-day slots." },
+      { k: "wait long days time first visit", q: "How long is the wait now?", a: "About 2 days for a first visit, down from 9 days in the pilot." },
+      { k: "funded fee pay paid cost counselors", q: "Who pays for the new counselors?", a: "The student wellness fee covers two more counselors starting in January." }
+    ]
+  },
+  {
+    id: 14, cat: "National", time: "22h ago",
+    headline: "Holiday airfare forecast runs about 6% below last year",
+    points: [
+      "Fares for Dec 15 to Jan 3 are projected about 6% lower than last year, based on booking data.",
+      "Tuesdays, Wednesdays, and the holiday itself are the cheapest days to fly.",
+      "Prices tend to jump after Dec 1, so travel sites advise booking within the next week.",
+      "Higher checked-bag fees at two carriers could eat into some of the savings."
+    ],
+    why: "Student travel bunches into the same few days, so prices climb fast.",
+    sources: [["National Wire","national"],["The Meridian","national"]],
+    tags: "airfare flights holiday travel booking prices airlines bags fares break",
+    faq: [
+      { k: "cheaper lower price fares drop", q: "Are flights cheaper?", a: "The forecast says about 6% lower than last year for Dec 15 to Jan 3." },
+      { k: "book deadline soon wait", q: "When should I book?", a: "Within the next week or so, since prices tend to jump after Dec 1." },
+      { k: "cheapest days fly", q: "Which days are cheapest?", a: "Tuesdays, Wednesdays, and the holiday itself." }
+    ]
+  },
+  {
+    id: 15, cat: "Local", time: "23h ago",
+    headline: "Farmers market moves indoors for winter",
+    points: [
+      "The Saturday market moves to the Harbor Street warehouse from Dec 6 through March.",
+      "About 40 vendors stay, down from 70 in summer.",
+      "Show a student ID for 10% off produce.",
+      "Parking is free with validation at the Bayline garage."
+    ],
+    why: "It is the cheapest fresh produce within walking distance of campus.",
+    sources: [["Bayline Times","local"],["Metro Ledger","local"]],
+    tags: "farmers market produce groceries winter vendors discount food saturday",
+    faq: [
+      { k: "start when move date", q: "When does it move indoors?", a: "Dec 6, and it stays indoors through March." },
+      { k: "student discount id cheaper", q: "Is there a student discount?", a: "Yes. Show a student ID for 10% off produce." },
+      { k: "where location address parking", q: "Where is it?", a: "The Harbor Street warehouse, with free parking at the Bayline garage if validated." }
+    ]
+  },
+  {
+    id: 16, cat: "National", time: "1d ago",
+    headline: "Study links 7+ hours of sleep to half a grade higher",
+    points: [
+      "Researchers tracked 8,000 college students over two years.",
+      "Students averaging 7 or more hours of sleep had GPAs roughly half a letter grade higher.",
+      "The link held after adjusting for study time and course load, but the authors say it does not prove sleep alone is the cause.",
+      "Some schools are piloting later start times for first-year classes."
+    ],
+    why: "Sleep is the cheapest study aid there is, and the data finally covers a large student group.",
+    sources: [["The Meridian","national"],["Westbrook Daily","campus"]],
+    tags: "sleep study grades gpa students college research hours later start",
+    faq: [
+      { k: "hours enough recommended many", q: "How much sleep did the best students get?", a: "Students averaging 7 or more hours did best." },
+      { k: "cause proof prove causes link", q: "Does sleep cause better grades?", a: "Not proven. The authors say it shows a link, even after adjusting for study time and course load." },
+      { k: "big difference grade gpa", q: "How big is the grade difference?", a: "Roughly half a letter grade higher on average." }
+    ]
+  },
+  {
+    id: 17, cat: "Campus", time: "1d ago",
+    headline: "Dorm laundry goes free in a spring pilot",
+    points: [
+      "Laundry in three residence halls is free through the end of spring semester.",
+      "Housing is covering the cost with a budget surplus.",
+      "Usage data will decide whether the program becomes permanent.",
+      "An app shows which machines are open."
+    ],
+    why: "Laundry fees run about $300 a year for the average resident.",
+    sources: [["Harbor Gazette","campus"]],
+    tags: "laundry dorm residence halls housing free pilot washer app",
+    faq: [
+      { k: "how long last end until", q: "How long does the pilot last?", a: "Through the end of spring semester." },
+      { k: "pay paid cost funded budget", q: "Who is paying for it?", a: "Housing is covering it with a budget surplus." },
+      { k: "permanent keep continue", q: "Will it be permanent?", a: "That depends on usage data from the pilot." }
+    ]
+  },
+  {
+    id: 18, cat: "Local", time: "1d ago",
+    headline: "Free Wi-Fi corridor opens along Harbor Street",
+    points: [
+      "Free public Wi-Fi now covers about 1.2 miles of Harbor Street between campus and downtown.",
+      "No password is required and speeds reach up to 100 Mbps.",
+      "A state digital access grant paid for it, and the city plans to extend it to the transit hub next year."
+    ],
+    why: "Handy for students without reliable home internet and for anyone waiting on a bus.",
+    sources: [["Metro Ledger","local"],["Bayline Times","local"]],
+    tags: "wifi internet harbor street free public corridor grant transit",
+    faq: [
+      { k: "far reach cover long distance", q: "How far does it reach?", a: "About 1.2 miles, between campus and downtown." },
+      { k: "password login sign connect", q: "Do I need to sign in?", a: "No password is required." },
+      { k: "paid funded grant cost", q: "Who paid for it?", a: "A state digital access grant." }
+    ]
+  },
+  {
+    id: 19, cat: "Campus", time: "1d ago",
+    headline: "Senate caps club funding at $2,000 as requests double",
+    points: [
+      "Club funding requests rose from $90,000 to $180,000 this semester.",
+      "Senate capped each club at $2,000 per semester.",
+      "Clubs can appeal for up to $1,000 more for events open to all students.",
+      "Sports and cultural clubs say travel costs alone will blow past the cap."
+    ],
+    why: "The student activity fee pool has not grown in four years.",
+    sources: [["Westbrook Daily","campus"],["Harbor Gazette","campus"]],
+    tags: "club funding budget senate student organizations cap travel activity fee",
+    faq: [
+      { k: "cap limit how much amount", q: "What is the cap?", a: "$2,000 per club per semester." },
+      { k: "appeal more extra additional", q: "Can clubs get more money?", a: "Yes, they can appeal for up to $1,000 more for events open to all students." },
+      { k: "requests grew double increase", q: "How much did requests grow?", a: "They doubled, from $90,000 to $180,000." }
+    ]
+  },
+  {
+    id: 20, cat: "National", time: "1d ago",
+    headline: "Streaming service raises prices, keeps student plan flat",
+    points: [
+      "The ad-free plan rises $2 to $9.99 a month.",
+      "The student plan stays at $5.99 with verification, and the ad-supported plan is unchanged.",
+      "New subscribers pay the new price from Dec 15, and existing subscribers see it in January."
+    ],
+    why: "It is the third increase from the service in two years.",
+    sources: [["National Wire","national"],["The Meridian","national"]],
+    tags: "streaming subscription price increase student plan ad free monthly cost",
+    faq: [
+      { k: "much price increase rise cost", q: "How much is it going up?", a: "The ad-free plan rises $2, to $9.99 a month." },
+      { k: "student plan affected same", q: "Is the student plan affected?", a: "No. It stays at $5.99 with verification." },
+      { k: "start when effect january december", q: "When does it start?", a: "Dec 15 for new subscribers and January for existing ones." }
+    ]
+  }
+];
+
+/* =============================================================
+   MOCK AI
+   Rule-based stand-in: matches the question against the sample
+   stories and returns a direct answer first. Replace answer()
+   with a real model call when you add a backend.
+   ============================================================ */
+const STOP = new Set("the and for are but not you your with that this from have has had was were what when where which who whom how why does did can could would should will about into than then them they their there here out any all its it it's is in on of to a an be as at by or if do my me we our us so up i".split(" "));
+const tok = s => s.toLowerCase().replace(/[^a-z0-9% ]+/g, " ").split(/\s+/)
+  .filter(w => w.length > 1 && !STOP.has(w)).map(w => w.length > 3 ? w.replace(/(ing|ed|es|s)$/, "") : w);
+const overlap = (a, bSet) => { let n = 0; for (const w of new Set(a)) if (bSet.has(w)) n++; return n; };
+
+STORIES.forEach(s => {
+  s.headSet = new Set(tok(s.headline + " " + s.tags));
+  s.bodySet = new Set(tok(s.points.join(" ") + " " + s.why));
+  s.faq.forEach(f => { f.kSet = new Set(tok(f.k)); f.qSet = new Set(tok(f.q)); });
+});
+
+const GENERIC = new Set("start begin end much many long new time date day open cost happen happening".split(" "));
+
+function intent(s) {
+  const m = s.toLowerCase().match(/\b(when|where|who|how much|how many|how big|how long|which)\b/);
+  if (!m) return null;
+  return /^how (much|many|big)$/.test(m[1]) ? "amount" : m[1];
+}
+
+function answer(question, scopeId) {
+  const qt = tok(question);
+  if (!qt.length) return { direct: "Try asking about a specific story or topic.", more: "", from: [] };
+
+  // Questions made only of generic words ("when does it start") need a topic, so ask instead of guessing.
+  if (!scopeId && qt.every(w => GENERIC.has(w))) {
+    return { direct: "Which story do you mean?", more: "Name a topic, like rent, tuition, or flights, or tap \"Ask about this story\" on a card.", from: [] };
+  }
+  const uq = [...new Set(qt)];
+  const scored = pool().map(s => {
+    let sc = overlap(qt, s.headSet) * 3 + overlap(qt, s.bodySet);
+    s.faq.forEach(f => { sc += overlap(qt, f.kSet) * 0.5; });
+    if (s.id === scopeId) sc += 2;
+    // share of the question's words that actually appear in this story
+    const m = uq.filter(w => s.headSet.has(w) || s.bodySet.has(w)).length / uq.length;
+    return { s, sc, m };
+  }).sort((a, b) => b.sc - a.sc);
+
+  // A story only counts if enough of the question's words appear in it. Otherwise we refuse instead of guessing.
+  const top = scored.filter(x => x.sc >= 2 && (x.m >= 0.3 || x.s.id === scopeId)).slice(0, 3);
+  if (!top.length) {
+    return { direct: "That's not in today's stories from your sources.",
+      more: "I only answer from the stories in your feed, so I won't guess. Try asking about rent, tuition, transit, hiring, flights, sleep, AI policy, or the soccer game.", from: [] };
+  }
+
+  const qi = intent(question);
+  const dominant = top[0].sc >= 6 && (top.length === 1 || top[0].sc >= 2 * top[1].sc);
+  let best = null;
+  (dominant ? [top[0]] : top).forEach(({ s }) => s.faq.forEach(f => {
+    const w = t => s.headSet.has(t) ? 0.5 : 2;      // words shared by the whole story count less
+    let sc = 0;
+    new Set(qt).forEach(t => { if (f.kSet.has(t)) sc += w(t); if (f.qSet.has(t)) sc += w(t); });
+    if (qi && qi === intent(f.q)) sc += 3;
+    if (s.id === scopeId) sc += 1;
+    if (!best || sc > best.sc) best = { sc, f, s };
+  }));
+
+  if (best && best.sc >= (dominant ? 0.5 : 2.5)) {
+    // add the supporting point that overlaps least with the answer, and skip it if it just repeats the answer
+    const ans = new Set(tok(best.f.a));
+    const extra = best.s.points.map(p => { const t = tok(p); return { p, o: overlap(t, ans) / Math.max(1, new Set(t).size) }; })
+      .sort((a, b) => a.o - b.o)[0];
+    return { direct: best.f.a, more: extra && extra.o < 0.35 ? "Context: " + extra.p : "", from: [best.s] };
+  }
+  const s = top[0].s;
+  return { direct: s.points[0], more: "Closest match: \"" + s.headline + "\". " + (s.points[1] || ""), from: top.filter((t, i) => i === 0 || t.sc >= 0.7 * top[0].sc).map(t => t.s).slice(0, 2) };
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const app = $("app"), reels = $("reels"), chipsEl = $("chips"), progress = $("progress");
+const log = $("log"), form = $("form"), qIn = $("q"), sugg = $("sugg"), scope = $("scope");
+const LENGTHS = [5, 10, 20], SEC_PER_CARD = 12;
+const ALL_OUTLETS = new Map();
+STORIES.forEach(s => s.sources.forEach(([n, t]) => ALL_OUTLETS.set(n, t)));
+const enabled = new Set(ALL_OUTLETS.keys());
+let filter = "All", scopeId = null, len = 10, feed = [];
+
+/* "Today's stories" = everything from sources that are switched on. */
+const pool = () => STORIES.filter(s => s.sources.some(([n]) => enabled.has(n)));
+
+/* Ranking rule: newest first, balanced across campus, national and local. */
+function pick(base, n) {
+  if (base.length <= n) return base;
+  const groups = {};
+  base.forEach(s => (groups[s.cat] = groups[s.cat] || []).push(s));
+  const order = ["Campus", "National", "Local"].filter(c => groups[c]);
+  const chosen = new Set();
+  for (let i = 0; chosen.size < n && i < base.length * 3; i++) {
+    const next = groups[order[i % order.length]].find(s => !chosen.has(s));
+    if (next) chosen.add(next);
+  }
+  return base.filter(s => chosen.has(s));
+}
+const currentBase = () => pool().filter(s => filter === "All" || s.cat === filter);
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+["All", "Campus", "Local", "National"].forEach(f => {
+  const b = el("button", "chip", f); b.setAttribute("aria-pressed", f === filter);
+  b.onclick = () => { filter = f; syncChips(); render(); };
+  chipsEl.appendChild(b);
+});
+function syncChips() { [...chipsEl.children].forEach(c => c.setAttribute("aria-pressed", c.textContent === filter)); }
+
+LENGTHS.forEach(n => {
+  const b = el("button", "", String(n)); b.setAttribute("aria-label", n + " stories");
+  b.onclick = () => { len = n; render(); };
+  $("seg").appendChild(b);
+});
+
+function render() {
+  feed = pick(currentBase(), len);
+  const n = feed.length, mins = Math.max(1, Math.round(n * SEC_PER_CARD / 60));
+  $("est").textContent = n ? n + " stories, about " + mins + " min" : "";
+  [...$("seg").children].forEach(b => b.setAttribute("aria-pressed", +b.textContent === len));
+  $("srcCount").textContent = enabled.size + "/" + ALL_OUTLETS.size;
+  reels.innerHTML = "";
+  if (!n) { reels.appendChild(el("div", "empty", "No stories from your current sources and filter. Turn a source back on.")); progress.style.width = "0"; return; }
+
+  feed.forEach((s, i) => {
+    const r = el("article", "reel"); r.dataset.cat = s.cat; r.dataset.id = s.id;
+    r.appendChild(el("div", "big", String(i + 1).padStart(2, "0")));
+
+    const meta = el("div", "meta");
+    meta.append(el("span", "pill", s.cat), el("span", "", s.time));
+    r.appendChild(meta);
+    r.appendChild(el("h2", "", s.headline));
+
+    const ul = el("ul", "points");
+    s.points.forEach((p, k) => { const li = el("li"); li.append(el("i", "", String(k + 1)), el("span", "", p)); ul.appendChild(li); });
+    r.appendChild(ul);
+    r.appendChild(el("p", "why", s.why));
+
+    const srcs = el("div", "srcs"); srcs.appendChild(el("small", "", "Covered by"));
+    s.sources.forEach(([name, type]) => { const c = el("span", "src"); c.append(el("b", "", name), el("em", "", type)); srcs.appendChild(c); });
+    r.appendChild(srcs);
+
+    const act = el("div", "actions");
+    const ask = el("button", "ask-story", "Ask about this story"); ask.onclick = () => openSheet(s.id);
+    const nx = el("button", "next", "↓"); nx.setAttribute("aria-label", "Next story"); nx.onclick = () => step(1);
+    act.append(ask, nx); r.appendChild(act);
+    r.appendChild(el("div", "count", (i + 1) + " / " + n));
+    reels.appendChild(r);
+  });
+  reels.appendChild(endCard(n, mins));
+  reels.scrollTop = 0; updateProgress();
+}
+
+function endCard(n, mins) {
+  const r = el("article", "reel"); r.dataset.cat = "End";
+  const outlets = new Set(feed.flatMap(s => s.sources.map(x => x[0]))).size;
+  const total = currentBase().length;
+  r.appendChild(el("div", "tick", "✓"));
+  r.appendChild(el("h2", "", "You're caught up"));
+  r.appendChild(el("p", "endtxt", n + " stories from " + outlets + " outlets, about " + mins + " min. Picked newest first and balanced across campus, local, and national."));
+  const acts = el("div", "endacts");
+  if (total > n) {
+    const more = el("button", "btn", "Show " + Math.min(5, total - n) + " more");
+    more.onclick = () => { len = n + Math.min(5, total - n); render(); reels.scrollTop = n * reels.clientHeight; updateProgress(); };
+    acts.appendChild(more);
+  }
+  const q = el("button", "btn alt", "Ask a question"); q.onclick = () => openSheet(null);
+  const top = el("button", "btn alt", "Back to top"); top.onclick = () => reels.scrollTo({ top: 0, behavior: "smooth" });
+  acts.append(q, top); r.appendChild(acts);
+  r.appendChild(el("p", "fine", "Sample stories only. The live version would read real feeds."));
+  return r;
+}
+
+function updateProgress() {
+  if (!feed.length) { progress.style.width = "0"; return; }
+  const i = Math.round(reels.scrollTop / reels.clientHeight);
+  progress.style.width = Math.min(100, (i + 1) / (feed.length + 1) * 100) + "%";
+}
+reels.addEventListener("scroll", updateProgress, { passive: true });
+
+function step(d) { reels.scrollBy({ top: d * reels.clientHeight, behavior: "smooth" }); }
+function jumpTo(id) {
+  closeAll();
+  let i = feed.findIndex(s => s.id === id);
+  if (i < 0) { filter = "All"; syncChips(); len = Math.max(len, pool().length); render(); i = feed.findIndex(s => s.id === id); }
+  if (i >= 0) reels.scrollTo({ top: i * reels.clientHeight, behavior: "smooth" });
+}
+
+/* Sources sheet */
+function renderSources() {
+  const list = $("srcList"); list.innerHTML = "";
+  ["campus", "local", "national"].forEach(type => {
+    list.appendChild(el("div", "grp", type + " outlets"));
+    [...ALL_OUTLETS].filter(([, t]) => t === type).forEach(([name]) => {
+      const row = el("div", "row"), nm = el("div", "nm");
+      nm.append(el("div", "", name), el("small", "", STORIES.filter(s => s.sources.some(x => x[0] === name)).length + " sample stories"));
+      const sw = el("button", "switch"); sw.setAttribute("role", "switch"); sw.setAttribute("aria-label", name);
+      sw.setAttribute("aria-checked", enabled.has(name));
+      sw.onclick = () => { enabled.has(name) ? enabled.delete(name) : enabled.add(name); renderSources(); render(); };
+      row.append(nm, sw); list.appendChild(row);
+    });
+  });
+}
+function openSrc() { closeAll(); renderSources(); app.classList.add("opensrc"); $("srcSheet").setAttribute("aria-hidden", "false"); }
+function closeAll() {
+  app.classList.remove("open", "opensrc");
+  $("sheet").setAttribute("aria-hidden", "true"); $("srcSheet").setAttribute("aria-hidden", "true"); qIn.blur();
+}
+
+/* Q&A sheet */
+function openSheet(id) {
+  closeAll(); scopeId = id || null; app.classList.add("open"); $("sheet").setAttribute("aria-hidden", "false");
+  renderScope(); renderSuggestions();
+  if (!log.children.length) bot({ direct: "Ask me anything about the stories in your feed.", more: "I answer only from your stories and show where each answer comes from. If it isn't in them, I'll say so. Demo mode: sample stories and rule-based answers.", from: [] });
+  setTimeout(() => qIn.focus(), 250);
+}
+function renderScope() {
+  scope.textContent = "";
+  const s = STORIES.find(x => x.id === scopeId);
+  if (s) { scope.append("Focused on: " + s.headline); const b = el("button", "", "Ask about all"); b.onclick = () => { scopeId = null; renderScope(); renderSuggestions(); }; scope.appendChild(b); }
+  else scope.textContent = "Searching all of today's stories from your sources";
+}
+function renderSuggestions() {
+  sugg.innerHTML = "";
+  const s = STORIES.find(x => x.id === scopeId);
+  const list = s ? s.faq.map(f => f.q)
+    : ["When does the library go 24 hours?", "What is the new rent cap?", "Are holiday flights cheaper?", "Is AI banned in classes?", "How big is the student transit discount?"];
+  list.slice(0, 5).forEach(t => { const b = el("button", "", t); b.type = "button"; b.onclick = () => ask(t); sugg.appendChild(b); });
+}
+function me(t) { log.appendChild(el("div", "msg me", t)); log.scrollTop = log.scrollHeight; }
+function bot(a) {
+  const m = el("div", "msg bot");
+  m.appendChild(el("span", "direct", a.direct));
+  if (a.more) m.appendChild(el("span", "more", a.more));
+  if (a.from && a.from.length) {
+    const f = el("div", "from");
+    a.from.forEach(s => { const b = el("button", "", "Story: " + s.headline); b.onclick = () => jumpTo(s.id); f.appendChild(b); });
+    m.appendChild(f);
+    const names = [...new Set(a.from.flatMap(s => s.sources.map(x => x[0])))];
+    m.appendChild(el("div", "tag", "Reported by " + names.join(", ") + ". Demo answer from sample data."));
+  }
+  log.appendChild(m); log.scrollTop = log.scrollHeight;
+}
+function ask(text) {
+  text = text.trim(); if (!text) return;
+  me(text); qIn.value = "";
+  const t = el("div", "msg bot"); const d = el("span", "dots"); d.innerHTML = "<span></span><span></span><span></span>"; t.appendChild(d);
+  log.appendChild(t); log.scrollTop = log.scrollHeight;
+  setTimeout(() => { t.remove(); bot(answer(text, scopeId)); }, 550);
+}
+form.addEventListener("submit", e => { e.preventDefault(); ask(qIn.value); });
+$("askTop").onclick = () => openSheet(null);
+$("srcBtn").onclick = openSrc;
+$("close").onclick = closeAll; $("srcClose").onclick = closeAll; $("scrim").onclick = closeAll;
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") return closeAll();
+  if (e.target === qIn || app.classList.contains("open") || app.classList.contains("opensrc")) return;
+  if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); step(1); }
+  if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); step(-1); }
+});
+
+render();
+window.__test = { answer, STORIES, pick, pool, enabled, getFeed: () => feed };
+</script>
+</body>
+</html>

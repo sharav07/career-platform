@@ -80,12 +80,22 @@
   {% if demos %}
   <section class="resume-section" aria-labelledby="demos-heading">
     <h2 id="demos-heading">Project demos</h2>
-    <p class="metadata">Each demo is a single HTML file. Download it and open it in your browser.</p>
-    <ul class="demo-list">
+    <p class="metadata">Each demo is one HTML file with sample data. Download it and open it in your browser.</p>
+    <div class="demo-list">
       {% for item in demos %}
-      <li><a href="{{ item.url }}" download="{{ item.filename }}">{{ item.label }}</a></li>
+      <article class="resume-entry">
+        <h3>{{ item.label }}</h3>
+        {% if item.intro %}<p>{{ item.intro }}</p>{% endif %}
+        {% if item.more %}
+        <details class="demo-more">
+          <summary>More about this demo</summary>
+          {% for para in item.more %}<p>{{ para }}</p>{% endfor %}
+        </details>
+        {% endif %}
+        <p><a class="download-button" href="{{ item.url }}" download="{{ item.filename }}">Download {{ item.label }} (HTML)</a></p>
+      </article>
       {% endfor %}
-    </ul>
+    </div>
   </section>
   {% endif %}
 
