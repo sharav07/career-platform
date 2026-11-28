@@ -77,3 +77,16 @@ Other choices: PostgreSQL 18.6 to match Railway exactly. db.t4g.micro, the cheap
 - A t2.micro (1 vCPU) is denied by the course IAM policy, so I did not use it. Changing the policy needs the instructor's OK.
 - Railway trial has ended and the site is offline. Azure VM is the fallback.
 - Ex07 evidence written: docs/evidence/ex07.md. DNS screenshot still to add.
+
+## 2026-11-27 (cutover)
+
+- The instructor approved a `t2.micro` ("select the cheapest EC2 instance you can launch"). AWS closed my duplicate support case and kept 179548628900064 open with an internal team. The vCPU quota is still 1.
+- Edited the customer-managed policy `ISBA4775EC2Migration2` (version 2): added `t2.micro` to the allowed instance types in the `DenyOtherLaunchSizes` statement. Nothing else changed. The IMDSv2 requirement and the RDS limits stay.
+- First launch used key `isba-4775`, whose passphrase I could not recall, so I terminated that instance and imported a new key `isba-4775-b` (private key `~/.ssh/aws-cp-2`, passphrase protected). Deleted the old key pair `isba-4775` afterwards.
+- EC2 `t2.micro`, Ubuntu 26.04, 20 GB encrypted gp3, IMDSv2 required, standard CPU credits, Elastic IP `32.192.108.174`. The SSH rule now allows only my current IPv4 address.
+- `scripts/aws/01-bootstrap.sh` installed Nginx, certbot, the PostgreSQL 18 client, 1 GB swap, uv, the app and its production dependencies. `scripts/aws/02-restore-and-start.sh` verified the dump hash, restored into RDS, compared the ten table counts (all matched), created the read-only `career_app` user, wrote the systemd unit and Nginx site, and confirmed `/` returns 200.
+- The RDS database already existed. I reset the master password through the CLI because I had overwritten the local secret file by mistake (lesson: check before overwriting a secrets file), and rotated it again at the end because it had been pasted into a chat.
+- Cloudflare: added `aws` (A, DNS only), then changed root (CNAME to Railway, proxied) and `www` (placeholder, proxied) to A records pointing at the Elastic IP, DNS only. Mail records were not touched. One certificate from certbot covers `aws`, root and `www`, with auto-renewal.
+- Checks: `/health` returns `{"status":"ok"}` on root and `www`, HTTP redirects to HTTPS.
+- Cleanup: signed out of the AWS root session. One Elastic IP and one 20 GB volume remain, both in use.
+- Still to do: stop or delete the Azure fallback VM when I'm sure I don't need it, and delete the Railway project.

@@ -15,7 +15,7 @@ from app.routes import router
 def create_app(database_path: str | Path = "resume.db", seed_path: str | Path = "data/resume.json") -> FastAPI:
     """Create the application with paths for runtime content sources."""
     app = FastAPI(title="Career Platform")
-    # DATABASE_URL (PostgreSQL, set on Railway) wins over DATABASE_PATH (SQLite, Azure).
+    # DATABASE_URL (PostgreSQL on AWS RDS, set in /etc/career-platform/env) wins over DATABASE_PATH (SQLite, the old Azure setup).
     target = os.getenv("DATABASE_URL") or os.getenv("DATABASE_PATH") or database_path
     app.state.database_path = target if is_postgres(target) else Path(target)
     app.state.seed_path = Path(os.getenv("SEED_PATH", seed_path))

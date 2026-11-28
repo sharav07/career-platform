@@ -37,31 +37,30 @@ Update the live site: push to `main`. Railway's GitHub connection builds and dep
 ## Deployment
 
 - Azure (original): Ubuntu VM, Nginx on 80/443, Uvicorn with 2 workers under systemd on `127.0.0.1:8000`, SQLite file, Let's Encrypt certificate. Evidence: [ex03](docs/evidence/ex03.md), [how this site is secured](docs/how-this-site-is-secured.md), [Azure plan](docs/superpowers/plans/2026-09-24-azure-vm-migration.md).
-- Railway (current): web service built from GitHub with Railpack, managed PostgreSQL with a volume, `railway.toml` for the start command and health check. Auto-deploys on push to `main`. Evidence: [railway-migration.md](docs/evidence/railway-migration.md), plan: [2026-10-26-railway-migration.md](docs/superpowers/plans/2026-10-26-railway-migration.md).
+- Railway (retired 2026-11-09, trial ended): web service built from GitHub with Railpack, managed PostgreSQL with a volume, `railway.toml` for the start command and health check. Auto-deployed on push to `main`. Evidence: [railway-migration.md](docs/evidence/railway-migration.md), plan: [2026-10-26-railway-migration.md](docs/superpowers/plans/2026-10-26-railway-migration.md).
+
+- AWS (current, live since 2026-11-27): one EC2 `t2.micro` (Ubuntu 26.04) running Nginx, Let's Encrypt and Uvicorn under systemd, with a Single-AZ RDS PostgreSQL 18 database. Cloudflare DNS, DNS only, points the root, `www` and `aws` names at one Elastic IP. Evidence: [docs/evidence/ex07.md](docs/evidence/ex07.md), [docs/migration-notes.md](docs/migration-notes.md), plan: [2026-11-03-aws-migration.md](docs/superpowers/plans/2026-11-03-aws-migration.md).
 
 Diagrams (Azure, Railway, email and analytics paths): [docs/architecture.md](docs/architecture.md).
 
-## AWS migration (in progress)
+## AWS migration (done 2026-11-27)
 
-Status 2026-11-09: the RDS database is built, but the server is not launched because the account's EC2 vCPU quota is 1 (AWS support case open). The Railway trial has ended, so the site is offline until the cutover. Evidence: [docs/evidence/ex07.md](docs/evidence/ex07.md). Dashed boxes are not done yet.
+Status 2026-11-27: the site is served from AWS. The EC2 instance is a `t2.micro` (1 vCPU), because the account's vCPU quota is 1 and the instructor approved the smaller size. The course IAM policy was edited to allow it. The database was restored from the 2026-11-02 backup, all ten table counts matched, and the app connects as a read-only user. Root, `www` and `aws` serve HTTPS from one Let's Encrypt certificate. Evidence: [docs/evidence/ex07.md](docs/evidence/ex07.md) and [docs/migration-notes.md](docs/migration-notes.md).
 
 ```mermaid
 flowchart LR
-  V[Visitor browser] -- "1. DNS lookup" --> CF[("Cloudflare DNS<br/>today: still points at Railway<br/>target: Elastic IP, DNS only")]
+  V[Visitor browser] -- "1. DNS lookup" --> CF[("Cloudflare DNS<br/>root, www, aws: A record to the Elastic IP<br/>DNS only")]
   V -- "2. HTTPS, TCP 443" --> SGW{{"Security group isba-4775-web<br/>80 and 443 open, 22 from my IP only"}}
   subgraph VPC ["Default VPC, us-east-1, zone us-east-1a"]
-    SGW --> EC2["EC2 t3.micro: NOT LAUNCHED<br/>blocked by vCPU quota<br/>Nginx 80/443 + Let's Encrypt"]
+    SGW --> EC2["EC2 t2.micro<br/>Nginx 80/443 + Let's Encrypt"]
     EC2 -- "HTTP to 127.0.0.1:8000" --> UV["Uvicorn, 2 workers<br/>FastAPI app, systemd"]
     UV -- "PostgreSQL, TCP 5432<br/>read-only user career_app" --> SGD{{"Security group isba-4775-db<br/>5432 only from the web group"}}
-    SGD --> RDS[("RDS PostgreSQL 18.6, Single-AZ<br/>db.t4g.micro, 20 GB encrypted<br/>private, 7-day backups<br/>CREATED")]
+    SGD --> RDS[("RDS PostgreSQL 18.6, Single-AZ<br/>db.t4g.micro, 20 GB encrypted<br/>private, 7-day backups")]
   end
   ME["Me over SSH, TCP 22<br/>key only"] -.-> SGW
-  DUMP[("Backup dump 2026-11-02<br/>laptop + iCloud, outside AWS")] -. "pg_restore from EC2<br/>NOT DONE YET" .-> RDS
-  RAIL["Railway: trial ended,<br/>service offline"] -. "old target, retired" .- CF
-  classDef todo stroke-dasharray: 5 5,stroke:#b45309
-  class EC2,UV,DUMP todo
+  DUMP[("Backup dump 2026-11-02<br/>laptop + iCloud, outside AWS")] -. "pg_restore from EC2, done" .-> RDS
+  RAIL["Railway: trial ended,<br/>service retired"] -. "old target, retired" .- CF
 ```
-
 
 ## How the migration kept the current data
 
